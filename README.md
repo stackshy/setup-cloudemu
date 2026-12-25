@@ -76,7 +76,7 @@ With `configure-env: true` the action sets these for the rest of the job:
 ## Good to know
 
 - State lives in memory and is gone when the job ends.
-- Linux is the best runner for Terraform. On macOS, `azurerm` can't trust the certificate (Go ignores `SSL_CERT_FILE` there), and `aws_s3_bucket` needs `skip_requesting_account_id = true` in the `aws` provider.
+- Run Terraform on a Linux runner. On macOS, `azurerm` can't trust the certificate (Go ignores `SSL_CERT_FILE` there), and `aws_s3_bucket` fails because macOS doesn't resolve `000000000000.localhost`.
 - Windows runners are not supported yet.
 - cloudemu emulates the cloud APIs. The [coverage pages](https://github.com/stackshy/cloudemu/tree/master/docs/coverage) list what each service supports.
 
