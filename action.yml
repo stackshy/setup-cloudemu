@@ -1,0 +1,56 @@
+name: Setup cloudemu
+description: Start a local AWS, Azure, GCP and Kubernetes emulator for your tests. No cloud account needed.
+author: stackshy
+
+branding:
+  icon: cloud
+  color: orange
+
+inputs:
+  version:
+    description: cloudemu release to use, for example v2.16.0
+    default: latest
+  providers:
+    description: Comma-separated clouds to start (aws, azure, gcp, oci)
+    default: aws,azure,gcp
+  args:
+    description: Extra flags for "cloudemu start", for example "--region eu-west-1 --latency 20ms"
+    default: ''
+  configure-env:
+    description: Set the AWS, Azure and TLS environment variables for the next steps
+    default: 'true'
+
+outputs:
+  version:
+    description: The cloudemu release that was started
+    value: ${{ steps.start.outputs.version }}
+  aws-endpoint:
+    description: AWS endpoint URL
+    value: ${{ steps.start.outputs.aws-endpoint }}
+  azure-endpoint:
+    description: Azure endpoint URL (HTTPS)
+    value: ${{ steps.start.outputs.azure-endpoint }}
+  gcp-endpoint:
+    description: GCP endpoint URL
+    value: ${{ steps.start.outputs.gcp-endpoint }}
+  oci-endpoint:
+    description: OCI endpoint URL, when oci is in providers
+    value: ${{ steps.start.outputs.oci-endpoint }}
+  kubernetes-endpoint:
+    description: Kubernetes API endpoint URL (HTTPS)
+    value: ${{ steps.start.outputs.kubernetes-endpoint }}
+  ca-cert:
+    description: Path to the certificate of the Azure endpoint
+    value: ${{ steps.start.outputs.ca-cert }}
+
+runs:
+  using: composite
+  steps:
+    - id: start
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/setup.sh"'
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_PROVIDERS: ${{ inputs.providers }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_CONFIGURE_ENV: ${{ inputs.configure-env }}
