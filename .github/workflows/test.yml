@@ -1,0 +1,100 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, to catch a cloudemu release that breaks the action
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        version: [latest, v2.15.1]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: cloudemu
+        uses: ./
+        with:
+          version: ${{ matrix.version }}
+      - name: AWS CLI
+        run: |
+          aws s3 mb s3://photos
+          echo hello | aws s3 cp - s3://photos/hello.txt
+          test "$(aws s3 cp s3://photos/hello.txt -)" = hello
+      - name: Azure over trusted HTTPS
+        run: curl -fsS --cacert "$SSL_CERT_FILE" "$AZURE/metadata/endpoints?api-version=2022-09-01"
+        env:
+          AZURE: ${{ steps.cloudemu.outputs.azure-endpoint }}
+      - name: Public HTTPS still works
+        run: curl -fsS --cacert "$SSL_CERT_FILE" -o /dev/null https://github.com
+      - name: cloudemu is on the PATH
+        run: cloudemu status
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+      - id: cloudemu
+        uses: ./
+      - run: terraform init -input=false
+      - run: terraform apply -auto-approve -input=false
+        env:
+          TF_VAR_gcp_endpoint: ${{ steps.cloudemu.outputs.gcp-endpoint }}
+      - name: Second plan has no changes
+        run: terraform plan -detailed-exitcode -input=false
+        env:
+          TF_VAR_gcp_endpoint: ${{ steps.cloudemu.outputs.gcp-endpoint }}
+      - run: terraform destroy -auto-approve -input=false
+        env:
+          TF_VAR_gcp_endpoint: ${{ steps.cloudemu.outputs.gcp-endpoint }}
+
+  options:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: oci
+        uses: ./
+        with:
+          providers: oci
+          args: --oci-port 14571
+          configure-env: false
+      - name: Only OCI runs, on the given port, and no variables are set
+        run: |
+          test "$OCI" = http://127.0.0.1:14571
+          test -z "$AWS$AWS_ENDPOINT_URL"
+        env:
+          OCI: ${{ steps.oci.outputs.oci-endpoint }}
+          AWS: ${{ steps.oci.outputs.aws-endpoint }}
+      - id: wrong
+        uses: ./
+        continue-on-error: true
+        with:
+          version: not-a-version
+      - name: A wrong version fails the step
+        run: test "$OUTCOME" = failure
+        env:
+          OUTCOME: ${{ steps.wrong.outcome }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck setup.sh
