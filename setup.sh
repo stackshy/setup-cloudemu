@@ -101,6 +101,9 @@ azure=$(endpoint azure)
 if [ -n "$aws" ]; then
   {
     echo "AWS_ENDPOINT_URL=$aws"
+    # S3 Control puts the account id in front of the host. That needs a name,
+    # because 000000000000.127.0.0.1 is not one.
+    echo "AWS_ENDPOINT_URL_S3_CONTROL=${aws/127.0.0.1/localhost}"
     echo "AWS_ACCESS_KEY_ID=test"
     echo "AWS_SECRET_ACCESS_KEY=test"
     echo "AWS_REGION=${AWS_REGION:-us-east-1}"

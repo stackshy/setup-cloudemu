@@ -67,7 +67,7 @@ provider "google" {
 
 With `configure-env: true` the action sets these for the rest of the job:
 
-- AWS: `AWS_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_DEFAULT_REGION`
+- AWS: `AWS_ENDPOINT_URL`, `AWS_ENDPOINT_URL_S3_CONTROL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_DEFAULT_REGION`
 - Azure: `ARM_METADATA_HOSTNAME`, `ARM_SUBSCRIPTION_ID`, `ARM_TENANT_ID`, `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_RESOURCE_PROVIDER_REGISTRATIONS`
 - TLS: `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`
 
@@ -76,7 +76,7 @@ With `configure-env: true` the action sets these for the rest of the job:
 ## Good to know
 
 - State lives in memory and is gone when the job ends.
-- On macOS, Go programs such as Terraform ignore `SSL_CERT_FILE`, so use a Linux runner for `azurerm`.
+- Linux is the best runner for Terraform. On macOS, `azurerm` can't trust the certificate (Go ignores `SSL_CERT_FILE` there), and `aws_s3_bucket` needs `skip_requesting_account_id = true` in the `aws` provider.
 - Windows runners are not supported yet.
 - cloudemu emulates the cloud APIs. The [coverage pages](https://github.com/stackshy/cloudemu/tree/master/docs/coverage) list what each service supports.
 
